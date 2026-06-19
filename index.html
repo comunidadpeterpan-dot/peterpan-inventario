@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Peter Pan — Inventario & Ventas</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,sans-serif;background:#f9f9fb;color:#1a1a2e;font-size:14px}
+  input,select{border:1px solid #ddd;border-radius:8px;padding:7px 10px;font-size:13px;width:100%;font-family:inherit;background:#fff;color:#1a1a2e}
+  input:focus,select:focus{outline:none;border-color:#7F77DD}
+  button{font-family:inherit;cursor:pointer}
+  ::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:#ddd;border-radius:4px}
+
+  #app{max-width:1100px;margin:0 auto;padding:1rem}
+  .nav{display:flex;gap:2px;border-bottom:1px solid #eee;margin-bottom:20px;flex-wrap:wrap}
+  .nav button{background:none;border:none;border-bottom:2px solid transparent;padding:9px 16px;font-size:13px;color:#888;display:flex;align-items:center;gap:6px}
+  .nav button.active{color:#1a1a2e;border-bottom-color:#7F77DD;font-weight:500}
+  .nav button .badge{background:#E24B4A;color:#fff;border-radius:10px;font-size:10px;padding:1px 5px}
+
+  .card{background:#fff;border:1px solid #eee;border-radius:12px;padding:1rem 1.25rem;margin-bottom:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .stat{background:#f4f4f8;border-radius:10px;padding:1rem 1.25rem}
+  .stat .lbl{font-size:12px;color:#888;margin-bottom:4px}
+  .stat .val{font-size:22px;font-weight:500}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;padding:8px 10px;font-weight:500;color:#888;font-size:12px;border-bottom:1px solid #eee}
+  td{padding:10px;border-bottom:1px solid #f0f0f0}
+
+  .btn{border:none;border-radius:8px;padding:7px 16px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+  .btn-primary{background:#7F77DD;color:#fff}
+  .btn-secondary{background:#f4f4f8;color:#555;border:1px solid #ddd}
+  .btn-danger{background:none;border:1px solid #f7c1c1;color:#A32D2D}
+  .btn-edit{background:none;border:1px solid #ddd;color:#555}
+
+  .tag{font-size:11px;padding:2px 8px;border-radius:10px;display:inline-block}
+  .tag-purple{background:#EEEDFE;color:#534AB7}
+  .tag-green{background:#EAF3DE;color:#3B6D11}
+  .tag-red{background:#FCEBEB;color:#A32D2D}
+  .tag-gray{background:#f4f4f8;color:#666}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:100;display:flex;align-items:center;justify-content:center}
+  .modal{background:#fff;border-radius:14px;padding:1.5rem;max-width:360px;width:90%}
+
+  .bar-wrap{height:5px;background:#f0f0f0;border-radius:4px;margin-top:4px}
+  .bar{height:5px;border-radius:4px}
+
+  .sync{font-size:11px;padding:3px 10px;border-radius:8px;margin-left:8px}
+  .sync-ok{background:#EAF3DE;color:#3B6D11}
+  .sync-saving{background:#FFF8E0;color:#856404}
+  .sync-error{background:#FCEBEB;color:#A32D2D}
+
+  .form-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .span2{grid-column:span 2}
+  .label{font-size:12px;color:#888;display:block;margin-bottom:4px}
+
+  .nav-right{display:flex;align-items:center;gap:8px;margin-left:auto;padding-bottom:6px}
+  .nav-wrap{display:flex;align-items:flex-end;border-bottom:1px solid #eee;margin-bottom:20px}
+
+  .alert{border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+  .alert-warn{background:#FFF8E0;border:1px solid #FFE08A;color:#856404}
+  .alert-success{background:#EAF3DE;border:1px solid #B5DFA0;color:#3B6D11}
+  .alert-info{background:#EEEDFE;border:1px solid #C5C1F5;color:#534AB7}
+
+  .stock-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .stock-card{background:#fff;border:1px solid #eee;border-radius:12px;padding:1rem}
+  .stock-card.low{border-color:#f7c1c1}
+
+  .prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px}
+  .prod-card{border:1px solid #ddd;border-radius:10px;padding:8px 10px;cursor:pointer;background:#f9f9fb;position:relative}
+  .prod-card.in-cart{border-color:#7F77DD;background:#EEEDFE}
+
+  .qty-ctrl{display:flex;align-items:center;border:1px solid #ddd;border-radius:8px;overflow:hidden;width:96px}
+  .qty-ctrl button{width:28px;height:28px;border:none;background:#f4f4f8;font-size:16px;cursor:pointer}
+  .qty-ctrl input{width:40px;border:none;border-left:1px solid #eee;border-right:1px solid #eee;text-align:center;font-size:13px;padding:4px 0}
+
+  .client-avatar{width:38px;height:38px;border-radius:50%;background:#EEEDFE;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;color:#534AB7;flex-shrink:0}
+</style>
+</head>
+<body>
+<div id="app"><div style="padding:3rem;text-align:center;color:#888">Cargando datos...</div></div>
+
+<script>
+const API = "https://script.google.com/macros/s/AKfycbxM679CUwj_QPSMfENOXPwhTWoc5UqlUdTRYaTPLx1S-vBaoZMMq8pYrL35hlvgve4F/exec";
+const CATS  = ["Polos","Camisas","Pantalones","Shorts","Vestidos","Faldas","Buzos / Hoodies","Chaquetas / Casacas","Ropa interior","Pijamas","Ropa deportiva","Accesorios"];
+const SIZES = ["XS","S","M","L","XL","XXL","28","29","30","31","32","33","34","36","38","40","Único"];
+const CLRS  = ["Blanco","Negro","Gris","Azul","Celeste","Rojo","Rosa","Verde","Amarillo","Beige","Naranja","Morado","Marrón","Multicolor"];
+const UNITS = ["und","par","set","pack","docena"];
+const PAYS  = ["Efectivo","Yape","Plin","Transferencia","Tarjeta"];
+const C5    = ["#7F77DD","#1D9E75","#D85A30","#378ADD","#BA7517"];
+const fmtS  = n => `S/ ${Number(n||0).toFixed(2)}`;
+const toDay = () => new Date().toISOString().split("T")[0];
+
+let products=[], sales=[], nextPid=1, nextSid=1;
+let currentTab="dashboard";
+let syncTimeout=null;
+
+// ── Google Sheets ──
+async function gGet(action) {
+  const r = await fetch(`${API}?action=${action}`);
+  return r.json();
+}
+async function gSave(action, data) {
+  const params = new URLSearchParams({ action, payload: JSON.stringify(data) });
+  await fetch(`${API}?${params}`);
+}
+async function pushAll() {
+  showSync("saving");
+  try {
+    const detalle = sales.flatMap(s=>(s.items||[]).map(i=>({saleId:s.id,productId:i.productId,name:i.name,qty:i.qty,price:i.price})));
+    const slsFlat = sales.map(s=>({id:s.id,date:s.date,client:s.client,total:s.total,payment:s.payment}));
+    await gSave("saveProducts", products);
+    await gSave("saveSales", slsFlat);
+    await gSave("saveVentaDetalle", detalle);
+    showSync("ok");
+  } catch(e) { showSync("error"); }
+}
+function showSync(st) {
+  const el = document.getElementById("syncStatus");
+  if(!el) return;
+  clearTimeout(syncTimeout);
+  el.className = "sync sync-"+st;
+  el.textContent = {saving:"Guardando...",ok:"✓ Guardado",error:"⚠ Error"}[st];
+  el.style.display = "";
+  if(st!=="saving") syncTimeout = setTimeout(()=>{ el.style.display="none"; }, 4000);
+}
+
+// ── Boot ──
+async function boot() {
+  try {
+    const [rawP, rawS, rawD] = await Promise.all([gGet("getProducts"), gGet("getSales"), gGet("getVentaDetalle")]);
+    products = Array.isArray(rawP) ? rawP.map(p=>({...p,id:+p.id,cost:+p.cost,price:+p.price,stock:+p.stock,minStock:+p.minStock})) : [];
+    const dMap={};
+    if(Array.isArray(rawD)) rawD.forEach(d=>{ if(!dMap[+d.saleId]) dMap[+d.saleId]=[]; dMap[+d.saleId].push({productId:+d.productId,name:d.name,qty:+d.qty,price:+d.price}); });
+    sales = Array.isArray(rawS) ? rawS.map(s=>({...s,id:+s.id,total:+s.total,items:dMap[+s.id]||[]})) : [];
+    nextPid = products.length ? Math.max(...products.map(p=>p.id))+1 : 1;
+    nextSid = sales.length   ? Math.max(...sales.map(s=>s.id))+1   : 1;
+  } catch(e){ console.error(e); }
+  render();
+}
+
+// ── Render ──
+function render() {
+  const low = products.filter(p=>p.stock<=p.minStock);
+  document.getElementById("app").innerHTML = `
+    <div class="nav-wrap">
+      <div class="nav">
+        ${["dashboard","inventory","stock","sales","clients"].map(t=>`
+          <button class="${currentTab===t?"active":""}" onclick="setTab('${t}')">
+            <i class="ti ti-${{dashboard:"chart-bar",inventory:"package",stock:"box",sales:"shopping-cart",clients:"users"}[t]}"></i>
+            ${{dashboard:"Dashboard",inventory:"Inventario",stock:"Stock",sales:"Ventas",clients:"Clientes"}[t]}
+            ${t==="inventory"&&low.length>0?`<span class="badge">${low.length}</span>`:""}
+          </button>`).join("")}
+      </div>
+      <div class="nav-right">
+        <span id="syncStatus" class="sync" style="display:none"></span>
+        <a href="https://docs.google.com/spreadsheets" target="_blank" style="font-size:11px;color:#888;text-decoration:none;border:1px solid #eee;border-radius:8px;padding:4px 10px;background:#f9f9fb">
+          <i class="ti ti-table"></i> Ver Sheets
+        </a>
+      </div>
+    </div>
+    <div id="tabContent">${renderTab()}</div>
+  `;
+}
+
+function setTab(t){ currentTab=t; render(); }
+
+function renderTab() {
+  if(currentTab==="dashboard") return renderDash();
+  if(currentTab==="inventory") return renderInventory();
+  if(currentTab==="stock")     return renderStock();
+  if(currentTab==="sales")     return renderSales();
+  if(currentTab==="clients")   return renderClients();
+  return "";
+}
+
+// ── DASHBOARD ──
+let dPeriod = "month";
+function renderDash() {
+  const now = new Date();
+  const filtSales = sales.filter(s=>{
+    const d=new Date(s.date);
+    if(dPeriod==="day")   return s.date===toDay();
+    if(dPeriod==="week")  { const w=new Date(now); w.setDate(now.getDate()-7); return d>=w; }
+    if(dPeriod==="month") return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();
+    return true;
+  });
+  const totalRev=filtSales.reduce((a,s)=>a+s.total,0);
+  const totalTx=filtSales.length;
+  const avgTk=totalTx?totalRev/totalTx:0;
+  const pSales={}; filtSales.forEach(s=>(s.items||[]).forEach(i=>{ pSales[i.name]=(pSales[i.name]||0)+i.qty*i.price; }));
+  const topP=Object.entries(pSales).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const cSales={}; filtSales.forEach(s=>(s.items||[]).forEach(i=>{ const p=products.find(x=>x.id===i.productId); const c=p?p.cat:"Otro"; cSales[c]=(cSales[c]||0)+i.qty*i.price; }));
+  const maxC=Math.max(...Object.values(cSales),1);
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h2 style="font-size:18px;font-weight:500">Resumen de ventas</h2>
+      <div style="display:flex;gap:6px">
+        ${["day","week","month","all"].map(p=>`<button class="btn ${dPeriod===p?"btn-primary":"btn-secondary"}" onclick="dPeriod='${p}';render()">${{day:"Hoy",week:"Semana",month:"Mes",all:"Todo"}[p]}</button>`).join("")}
+      </div>
+    </div>
+    <div class="grid3">
+      <div class="stat"><div class="lbl">💰 Ingresos</div><div class="val">${fmtS(totalRev)}</div></div>
+      <div class="stat"><div class="lbl">🧾 Ventas</div><div class="val">${totalTx}</div></div>
+      <div class="stat"><div class="lbl">📈 Ticket promedio</div><div class="val">${fmtS(avgTk)}</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <p style="font-weight:500;margin-bottom:12px">Productos más vendidos</p>
+        ${topP.length===0?'<p style="color:#888;font-size:13px">Sin datos aún</p>':topP.map(([n,v],i)=>`
+          <div style="margin-bottom:10px">
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px"><span>${n}</span><span style="color:#888">${fmtS(v)}</span></div>
+            <div class="bar-wrap"><div class="bar" style="background:${C5[i]};width:${Math.round(v/(topP[0]?.[1]||1)*100)}%"></div></div>
+          </div>`).join("")}
+      </div>
+      <div class="card">
+        <p style="font-weight:500;margin-bottom:12px">Ventas por categoría</p>
+        ${Object.keys(cSales).length===0?'<p style="color:#888;font-size:13px">Sin datos aún</p>':Object.entries(cSales).map(([c,v],i)=>`
+          <div style="margin-bottom:10px">
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px"><span>${c}</span><span style="color:#888">${fmtS(v)}</span></div>
+            <div class="bar-wrap"><div class="bar" style="background:${C5[i%5]};width:${Math.round(v/maxC*100)}%"></div></div>
+          </div>`).join("")}
+      </div>
+    </div>
+    <div class="card">
+      <p style="font-weight:500;margin-bottom:12px">Últimas transacciones</p>
+      ${filtSales.length===0?'<p style="color:#888;font-size:13px">Sin ventas en este período</p>':[...filtSales].reverse().slice(0,5).map(s=>`
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f0f0f0;font-size:13px">
+          <div><strong>${s.client}</strong> <span style="color:#888;margin-left:8px">${s.date}</span></div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="tag tag-gray">${s.payment}</span>
+            <strong>${fmtS(s.total)}</strong>
+          </div>
+        </div>`).join("")}
+    </div>`;
+}
+
+// ── INVENTORY ──
+let showPForm=false, editId=null, pdfMsg="";
+let pForm={code:"",name:"",cat:"Polos",size:"",color:"",unit:"und",cost:"",price:"",stock:"",minStock:""};
+let confirmDel=null;
+
+function renderInventory() {
+  const low=products.filter(p=>p.stock<=p.minStock);
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h2 style="font-size:18px;font-weight:500">Inventario <span style="font-size:13px;font-weight:400;color:#888">${products.length} productos</span></h2>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary" onclick="document.getElementById('pdfInput').click()">
+          <i class="ti ti-file-upload"></i> Importar PDF
+        </button>
+        <input type="file" id="pdfInput" accept=".pdf" style="display:none" onchange="handlePdf(this.files[0])"/>
+        <button class="btn btn-primary" onclick="openNewProd()"><i class="ti ti-plus"></i> Nuevo producto</button>
+      </div>
+    </div>
+    ${pdfMsg?`<div class="alert ${pdfMsg.startsWith("✓")?"alert-success":"alert-info"}">${pdfMsg}<button onclick="pdfMsg='';render()" style="background:none;border:none;cursor:pointer;color:inherit">✕</button></div>`:""}
+    ${low.length>0?`<div class="alert alert-warn"><i class="ti ti-alert-triangle"></i> Stock bajo: ${low.map(p=>p.name).join(", ")}</div>`:""}
+    ${showPForm?renderPForm():""}
+    ${confirmDel!==null?`
+      <div class="modal-bg" onclick="confirmDel=null;render()">
+        <div class="modal" onclick="event.stopPropagation()">
+          <p style="font-weight:500;margin-bottom:8px">¿Eliminar producto?</p>
+          <p style="font-size:13px;color:#888;margin-bottom:16px">Esta acción no se puede deshacer.</p>
+          <div style="display:flex;gap:8px">
+            <button class="btn" style="flex:1;background:#E24B4A;color:#fff" onclick="doDelete(${confirmDel})">Eliminar</button>
+            <button class="btn btn-secondary" style="flex:1" onclick="confirmDel=null;render()">Cancelar</button>
+          </div>
+        </div>
+      </div>`:""}
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr>${["Código","Producto","Categoría","Talla","Color","P.Costo","P.Venta","Stock","Estado","Acciones"].map(h=>`<th>${h}</th>`).join("")}</tr></thead>
+        <tbody>
+          ${products.map(p=>`
+            <tr>
+              <td style="color:#888;font-size:12px">${p.code||"—"}</td>
+              <td style="font-weight:500">${p.name}</td>
+              <td><span class="tag tag-purple">${p.cat}</span></td>
+              <td style="color:#888">${p.size||"—"}</td>
+              <td style="color:#888">${p.color||"—"}</td>
+              <td>${fmtS(p.cost)}</td>
+              <td style="font-weight:500">${fmtS(p.price)}</td>
+              <td style="font-weight:500">${p.stock}</td>
+              <td><span class="tag ${p.stock<=p.minStock?"tag-red":"tag-green"}">${p.stock<=p.minStock?"Stock bajo":"OK"}</span></td>
+              <td>
+                <div style="display:flex;gap:6px">
+                  <button class="btn btn-edit" onclick="openEditProd(${p.id})"><i class="ti ti-edit"></i> Editar</button>
+                  <button class="btn btn-danger" onclick="confirmDel=${p.id};render()"><i class="ti ti-trash"></i></button>
+                </div>
+              </td>
+            </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function renderPForm() {
+  const sel=(field,opts,allowCustom=false)=>`
+    <select onchange="pForm['${field}']=this.value">
+      ${opts.map(o=>`<option ${pForm[field]===o?"selected":""}>${o}</option>`).join("")}
+    </select>`;
+  return `
+    <div class="card" style="margin-bottom:16px">
+      <p style="font-weight:500;margin-bottom:14px">${editId?"Editar producto":"Nuevo producto"}</p>
+      <div class="form-grid">
+        <div><label class="label">Código</label><input placeholder="PP-001" value="${pForm.code||""}" oninput="pForm.code=this.value"/></div>
+        <div class="span2"><label class="label">Nombre *</label><input placeholder="Polo cuello V" value="${pForm.name||""}" oninput="pForm.name=this.value"/></div>
+        <div><label class="label">Categoría</label>${sel("cat",CATS)}</div>
+        <div><label class="label">Talla</label>${sel("size",["(ninguna)",...SIZES])}</div>
+        <div><label class="label">Color</label>${sel("color",["(ninguno)",...CLRS])}</div>
+        <div><label class="label">Unidad</label>${sel("unit",UNITS)}</div>
+        <div><label class="label">P. costo (S/)</label><input type="number" value="${pForm.cost||""}" oninput="pForm.cost=this.value"/></div>
+        <div><label class="label">P. venta (S/) *</label><input type="number" value="${pForm.price||""}" oninput="pForm.price=this.value"/></div>
+        <div><label class="label">Stock *</label><input type="number" value="${pForm.stock||""}" oninput="pForm.stock=this.value"/></div>
+        <div><label class="label">Stock mínimo</label><input type="number" value="${pForm.minStock||""}" oninput="pForm.minStock=this.value"/></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px">
+        <button class="btn btn-primary" onclick="saveProduct()">${editId?"Guardar cambios":"Agregar producto"}</button>
+        <button class="btn btn-secondary" onclick="showPForm=false;editId=null;render()">Cancelar</button>
+      </div>
+    </div>`;
+}
+
+function openNewProd(){ pForm={code:"",name:"",cat:"Polos",size:"",color:"",unit:"und",cost:"",price:"",stock:"",minStock:""}; editId=null; showPForm=true; render(); }
+function openEditProd(id){ const p=products.find(x=>x.id===id); if(!p)return; pForm={...p}; editId=id; showPForm=true; render(); }
+function saveProduct(){
+  if(!pForm.name||!pForm.price||pForm.stock==="") return alert("Nombre, precio y stock son obligatorios.");
+  if(editId){ products=products.map(p=>p.id===editId?{...p,...pForm,cost:+pForm.cost,price:+pForm.price,stock:+pForm.stock,minStock:+pForm.minStock||0}:p); }
+  else { products.push({...pForm,id:nextPid++,cost:+pForm.cost,price:+pForm.price,stock:+pForm.stock,minStock:+pForm.minStock||0}); }
+  showPForm=false; editId=null; pushAll(); render();
+}
+function doDelete(id){ products=products.filter(p=>p.id!==id); confirmDel=null; pushAll(); render(); }
+
+// ── PDF con IA ──
+const APIKEY = localStorage.getItem("pp_apikey")||"";
+async function handlePdf(file){
+  if(!file) return;
+  const key = localStorage.getItem("pp_apikey");
+  if(!key){ pdfMsg="⚠ Configura tu API Key de Anthropic en el código (variable APIKEY)."; render(); return; }
+  pdfMsg="⏳ Analizando factura con IA..."; render();
+  const reader=new FileReader();
+  reader.onload=async()=>{
+    const b64=reader.result.split(",")[1];
+    try {
+      const res=await fetch("https://api.anthropic.com/v1/messages",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01"},
+        body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:1500,messages:[{role:"user",content:[{type:"document",source:{type:"base64",media_type:"application/pdf",data:b64}},{type:"text",text:`Extrae los productos de esta factura. Responde SOLO con JSON array sin markdown. Formato: [{"code":"","name":"","cat":"","size":"","color":"","unit":"und","cost":0,"price":0,"stock":0}]. cat debe ser uno de: ${CATS.join(", ")}. price=doble del costo si no aparece. stock=cantidad.`}]}]})
+      });
+      const data=await res.json();
+      const txt=(data.content||[]).map(b=>b.text||"").join("");
+      const items=JSON.parse(txt.replace(/```json|```/g,"").trim());
+      items.forEach(i=>{ products.push({code:i.code||"",name:i.name||"",cat:CATS.includes(i.cat)?i.cat:"Polos",size:i.size||"",color:i.color||"",unit:i.unit||"und",id:nextPid++,cost:+i.cost||0,price:+i.price||0,stock:+i.stock||0,minStock:2}); });
+      pdfMsg=`✓ ${items.length} producto(s) importado(s).`;
+      pushAll();
+    } catch(e){ pdfMsg="Error: "+e.message; }
+    render();
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── STOCK ──
+let stockCat="", stockSearch="", stockFilter="todos";
+function renderStock(){
+  const prods=products.filter(p=>{
+    const mc=!stockCat||p.cat===stockCat;
+    const ms=!stockSearch||p.name.toLowerCase().includes(stockSearch.toLowerCase())||(p.code||"").toLowerCase().includes(stockSearch.toLowerCase());
+    const mf=stockFilter==="todos"||(stockFilter==="bajo"&&p.stock<=p.minStock)||(stockFilter==="ok"&&p.stock>p.minStock);
+    return mc&&ms&&mf;
+  });
+  return `
+    <h2 style="font-size:18px;font-weight:500;margin-bottom:16px">Vista de Stock</h2>
+    <div class="form-grid" style="margin-bottom:16px">
+      <div><label class="label">Buscar</label><input placeholder="Nombre o código..." value="${stockSearch}" oninput="stockSearch=this.value;render()"/></div>
+      <div><label class="label">Categoría</label>
+        <select onchange="stockCat=this.value==='(Todas)'?'':this.value;render()">
+          ${["(Todas)",...CATS].map(c=>`<option ${(stockCat===c||(stockCat===""&&c==="(Todas)"))?"selected":""}>${c}</option>`).join("")}
+        </select>
+      </div>
+      <div><label class="label">Estado</label>
+        <div style="display:flex;gap:6px">
+          ${["todos","ok","bajo"].map(f=>`<button class="btn ${stockFilter===f?"btn-primary":"btn-secondary"}" style="flex:1" onclick="stockFilter='${f}';render()">${{todos:"Todos",ok:"OK",bajo:"Bajo"}[f]}</button>`).join("")}
+        </div>
+      </div>
+    </div>
+    <div class="grid3" style="margin-bottom:16px">
+      <div class="stat"><div class="lbl">Productos</div><div class="val">${prods.length}</div></div>
+      <div class="stat"><div class="lbl">Unidades totales</div><div class="val">${prods.reduce((a,p)=>a+p.stock,0)}</div></div>
+      <div class="stat"><div class="lbl">Valor en stock</div><div class="val">${fmtS(prods.reduce((a,p)=>a+p.stock*p.price,0))}</div></div>
+    </div>
+    <div class="stock-cards">
+      ${prods.map(p=>`
+        <div class="stock-card ${p.stock<=p.minStock?"low":""}">
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+            <span class="tag tag-purple">${p.cat}</span>
+            <span class="tag ${p.stock<=p.minStock?"tag-red":"tag-green"}">${p.stock<=p.minStock?"⚠ Bajo":"✓ OK"}</span>
+          </div>
+          <p style="font-weight:500;font-size:14px;margin-bottom:2px">${p.name}</p>
+          ${p.code?`<p style="font-size:11px;color:#888;margin-bottom:6px">${p.code}</p>`:""}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+            ${p.size?`<span class="tag tag-gray">T: ${p.size}</span>`:""}
+            ${p.color?`<span class="tag tag-gray">${p.color}</span>`:""}
+          </div>
+          <div style="border-top:1px solid #eee;padding-top:8px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline">
+              <span style="font-size:12px;color:#888">Stock</span>
+              <span style="font-size:22px;font-weight:500;color:${p.stock<=p.minStock?"#A32D2D":"#1a1a2e"}">${p.stock}</span>
+            </div>
+            <div class="bar-wrap"><div class="bar" style="background:${p.stock<=p.minStock?"#E24B4A":"#1D9E75"};width:${Math.min(100,Math.round(p.stock/Math.max(p.minStock*3,1)*100))}%"></div></div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:#888;margin-top:3px">
+              <span>Mín: ${p.minStock}</span><span>${fmtS(p.price)}</span>
+            </div>
+          </div>
+        </div>`).join("")}
+    </div>`;
+}
+
+// ── VENTAS ──
+let showSForm=false, sClient="", sPayment="Efectivo", sItems=[], sSearch="", lastSale=null;
+function renderSales(){
+  const sTotal=sItems.reduce((a,i)=>a+i.qty*i.price,0);
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h2 style="font-size:18px;font-weight:500">Ventas</h2>
+      <button class="btn btn-primary" onclick="showSForm=true;render()"><i class="ti ti-plus"></i> Nueva venta</button>
+    </div>
+    ${lastSale?`
+      <div class="alert alert-success" style="flex-direction:column;align-items:flex-start;gap:4px">
+        <div style="display:flex;justify-content:space-between;width:100%">
+          <strong>✓ Nota de Venta N° ${String(lastSale.id).padStart(4,"0")}</strong>
+          <button onclick="lastSale=null;render()" style="background:none;border:none;cursor:pointer;color:inherit">✕</button>
+        </div>
+        <span style="font-size:12px;color:#888">${lastSale.date} · ${lastSale.payment} · Cliente: ${lastSale.client}</span>
+        ${(lastSale.items||[]).map(i=>`<span style="font-size:13px">• ${i.name} x${i.qty} — ${fmtS(i.qty*i.price)}</span>`).join("")}
+        <strong style="font-size:14px">Total: ${fmtS(lastSale.total)}</strong>
+      </div>`:""}
+    ${showSForm?`
+      <div class="card" style="margin-bottom:16px">
+        <p style="font-weight:500;margin-bottom:14px">Nueva venta</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+          <div><label class="label">Cliente *</label><input placeholder="Nombre del cliente" value="${sClient}" oninput="sClient=this.value"/></div>
+          <div><label class="label">Forma de pago</label>
+            <select onchange="sPayment=this.value">${PAYS.map(p=>`<option ${sPayment===p?"selected":""}>${p}</option>`).join("")}</select>
+          </div>
+        </div>
+        <label class="label">Buscar producto</label>
+        <input placeholder="Nombre o categoría..." value="${sSearch}" oninput="sSearch=this.value;render()" style="margin-bottom:10px"/>
+        <div class="prod-grid" style="margin-bottom:14px">
+          ${products.filter(p=>p.stock>0&&(p.name.toLowerCase().includes(sSearch.toLowerCase())||p.cat.toLowerCase().includes(sSearch.toLowerCase()))).map(p=>{
+            const ci=sItems.find(i=>i.productId===p.id);
+            return `<div class="prod-card ${ci?"in-cart":""}" onclick="addSaleItem(${p.id})">
+              ${ci?`<span class="tag tag-purple" style="position:absolute;top:6px;right:6px">x${ci.qty}</span>`:""}
+              <p style="font-weight:500;font-size:13px;margin-bottom:2px;padding-right:${ci?24:0}px">${p.name}</p>
+              <p style="font-size:11px;color:#888;margin-bottom:4px">${p.size?"T."+p.size+" ":""}${p.color||""} · Stock:${p.stock}</p>
+              <p style="font-weight:500;font-size:13px;color:#534AB7">${fmtS(p.price)}</p>
+            </div>`;
+          }).join("")}
+        </div>
+        ${sItems.length>0?`
+          <div style="background:#f9f9fb;border-radius:10px;padding:12px 14px;margin-bottom:14px">
+            <p style="font-weight:500;font-size:13px;margin-bottom:10px">Pedido</p>
+            ${sItems.map(i=>`
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px">
+                <div style="flex:1;min-width:0">
+                  <p style="font-weight:500;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:2px">${i.name}</p>
+                  <p style="font-size:11px;color:#888">${fmtS(i.price)} c/u</p>
+                </div>
+                <div class="qty-ctrl">
+                  <button onclick="setSaleQty(${i.productId},${i.qty-1})">−</button>
+                  <input type="number" value="${i.qty}" onchange="setSaleQty(${i.productId},+this.value)" min="1" max="${i.maxQty}"/>
+                  <button onclick="setSaleQty(${i.productId},${i.qty+1})">+</button>
+                </div>
+                <div style="text-align:right;min-width:65px"><p style="font-weight:500;font-size:13px">${fmtS(i.qty*i.price)}</p></div>
+                <button onclick="remSaleItem(${i.productId})" style="background:none;border:none;cursor:pointer;color:#A32D2D"><i class="ti ti-trash"></i></button>
+              </div>`).join("")}
+            <div style="border-top:1px solid #eee;padding-top:10px;display:flex;justify-content:space-between;font-weight:500;font-size:15px">
+              <span>Total</span><span style="color:#534AB7">${fmtS(sTotal)}</span>
+            </div>
+          </div>`:""}
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary" ${(!sClient||sItems.length===0)?"disabled style='opacity:.5;cursor:default'":""} onclick="confirmSale()">Generar nota de venta</button>
+          <button class="btn btn-secondary" onclick="showSForm=false;sItems=[];sSearch='';render()">Cancelar</button>
+        </div>
+      </div>`:""}
+    <table>
+      <thead><tr>${["N°","Fecha","Cliente","Productos","Pago","Total"].map(h=>`<th>${h}</th>`).join("")}</tr></thead>
+      <tbody>
+        ${[...sales].reverse().map(s=>`
+          <tr>
+            <td style="color:#888">N° ${String(s.id).padStart(4,"0")}</td>
+            <td>${s.date}</td>
+            <td style="font-weight:500">${s.client}</td>
+            <td style="color:#888;font-size:12px">${(s.items||[]).map(i=>i.name+" x"+i.qty).join(", ")}</td>
+            <td><span class="tag tag-gray">${s.payment}</span></td>
+            <td style="font-weight:500">${fmtS(s.total)}</td>
+          </tr>`).join("")}
+      </tbody>
+    </table>`;
+}
+
+function addSaleItem(pid){ const p=products.find(x=>x.id===pid); if(!p)return; const ex=sItems.find(i=>i.productId===pid); if(ex){ sItems=sItems.map(i=>i.productId===pid?{...i,qty:Math.min(p.stock,i.qty+1)}:i); } else { sItems=[...sItems,{productId:p.id,name:p.name,qty:1,price:p.price,maxQty:p.stock}]; } render(); }
+function setSaleQty(pid,qty){ if(qty<1){ remSaleItem(pid); return; } sItems=sItems.map(i=>i.productId===pid?{...i,qty:Math.min(i.maxQty,qty)}:i); render(); }
+function remSaleItem(pid){ sItems=sItems.filter(i=>i.productId!==pid); render(); }
+function confirmSale(){
+  if(!sClient||sItems.length===0) return;
+  const total=sItems.reduce((a,i)=>a+i.qty*i.price,0);
+  const sale={id:nextSid++,date:toDay(),client:sClient,items:[...sItems],total,payment:sPayment};
+  sales.push(sale);
+  products=products.map(p=>{ const si=sItems.find(i=>i.productId===p.id); return si?{...p,stock:p.stock-si.qty}:p; });
+  lastSale=sale; sItems=[]; sClient=""; sSearch=""; showSForm=false;
+  pushAll(); render();
+}
+
+// ── CLIENTES ──
+function renderClients(){
+  const cMap={};
+  sales.forEach(s=>{ if(!cMap[s.client]) cMap[s.client]={name:s.client,purchases:0,total:0,lastDate:s.date}; cMap[s.client].purchases++; cMap[s.client].total+=s.total; if(s.date>cMap[s.client].lastDate) cMap[s.client].lastDate=s.date; });
+  const clients=Object.values(cMap).sort((a,b)=>b.total-a.total);
+  return `
+    <h2 style="font-size:18px;font-weight:500;margin-bottom:16px">Clientes <span style="font-size:13px;font-weight:400;color:#888">${clients.length} registrados</span></h2>
+    <div class="grid3" style="margin-bottom:20px">
+      <div class="stat"><div class="lbl">Total clientes</div><div class="val">${clients.length}</div></div>
+      <div class="stat"><div class="lbl">Ticket promedio</div><div class="val">${fmtS(clients.reduce((a,c)=>a+c.total/c.purchases,0)/(clients.length||1))}</div></div>
+      <div class="stat"><div class="lbl">Cliente top</div><div class="val" style="font-size:16px">${clients[0]?.name||"—"}</div></div>
+    </div>
+    ${clients.map((c,idx)=>`
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+          <div class="client-avatar">${c.name.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase()}</div>
+          <div style="flex:1">
+            <p style="font-weight:500;font-size:14px;margin-bottom:2px">${c.name}</p>
+            <p style="font-size:12px;color:#888">Última compra: ${c.lastDate}</p>
+          </div>
+          ${idx===0?`<span class="tag tag-purple">⭐ Top cliente</span>`:""}
+        </div>
+        <div class="grid3" style="margin-bottom:12px">
+          <div class="stat"><div class="lbl">Compras</div><div class="val" style="font-size:18px">${c.purchases}</div></div>
+          <div class="stat"><div class="lbl">Total gastado</div><div class="val" style="font-size:18px">${fmtS(c.total)}</div></div>
+          <div class="stat"><div class="lbl">Ticket prom.</div><div class="val" style="font-size:18px">${fmtS(c.total/c.purchases)}</div></div>
+        </div>
+        <p style="font-size:12px;color:#888;margin-bottom:6px">Historial:</p>
+        ${sales.filter(s=>s.client===c.name).reverse().map(s=>`
+          <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid #f0f0f0">
+            <span style="color:#888">${s.date} · ${(s.items||[]).map(i=>i.name).join(", ")}</span>
+            <strong>${fmtS(s.total)}</strong>
+          </div>`).join("")}
+      </div>`).join("")}`;
+}
+
+boot();
+</script>
+</body>
+</html>
